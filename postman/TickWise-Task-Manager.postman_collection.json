@@ -1,0 +1,184 @@
+{
+  "info": {
+    "_postman_id": "5d885f80-7547-4e8f-a588-9e44d7e9bf49",
+    "name": "TickWise Task Manager API",
+    "description": "Auth and user-scoped task endpoints. Sign in to populate accessToken before running protected requests. The ownership test requires a second user's task ID in foreignTaskId.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "email", "value": "person@example.com", "type": "string" },
+    { "key": "fullName", "value": "Example Person", "type": "string" },
+    { "key": "password", "value": "StrongPass1!", "type": "string" },
+    { "key": "taskId", "value": "replace-with-task-id", "type": "string" },
+    { "key": "nonExistentTaskId", "value": "00000000-0000-4000-8000-000000000000", "type": "string" },
+    { "key": "foreignTaskId", "value": "replace-with-another-users-task-id", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Sign up",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"fullName\": \"{{fullName}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/signup",
+            "description": "Signup responds uniformly for new and existing email addresses."
+          },
+          "response": []
+        },
+        {
+          "name": "Sign in (save token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sign in succeeds', function () {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "});",
+                  "const response = pm.response.json();",
+                  "if (response && typeof response.accessToken === 'string' && response.accessToken.length > 0) {",
+                  "  pm.collectionVariables.set('accessToken', response.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/signin"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tasks — authenticated",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List my tasks",
+          "request": { "method": "GET", "url": "{{baseUrl}}/tasks" },
+          "response": []
+        },
+        {
+          "name": "Create task",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Plan the week\",\n  \"description\": \"Choose three important priorities\",\n  \"priority\": \"HIGH\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/tasks",
+            "description": "Copy the returned data.id to taskId for subsequent requests."
+          },
+          "response": []
+        },
+        {
+          "name": "Get task by ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/tasks/{{taskId}}" },
+          "response": []
+        },
+        {
+          "name": "Update task",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Plan the week thoughtfully\",\n  \"description\": \"Updated description\",\n  \"isCompleted\": false,\n  \"priority\": \"HIGH\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/tasks/{{taskId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Toggle task completion",
+          "request": { "method": "PATCH", "url": "{{baseUrl}}/tasks/{{taskId}}/completion" },
+          "response": []
+        },
+        {
+          "name": "Delete task",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/tasks/{{taskId}}" },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "My preferences",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "Get my preferences",
+          "request": { "method": "GET", "url": "{{baseUrl}}/users/me/preferences" },
+          "response": []
+        },
+        {
+          "name": "Save dark theme and Arabic language",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"theme\": \"DARK\",\n  \"language\": \"AR\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/users/me/preferences"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Error and ownership cases",
+      "auth": {
+        "type": "bearer",
+        "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+      },
+      "item": [
+        {
+          "name": "List tasks without token (401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 401 without bearer token', function () { pm.response.to.have.status(401); });"] } }],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "url": "{{baseUrl}}/tasks", "description": "Explicitly disables inherited bearer auth." },
+          "response": []
+        },
+        {
+          "name": "Get non-existent task (404)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 404 for a missing task', function () { pm.response.to.have.status(404); });"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/tasks/{{nonExistentTaskId}}", "description": "Requires accessToken and returns 404 for a task that does not exist." },
+          "response": []
+        },
+        {
+          "name": "Get another user's task (404 ownership isolation)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Returns 404 for a task owned by another user', function () { pm.response.to.have.status(404); });"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/tasks/{{foreignTaskId}}", "description": "Set foreignTaskId to an existing task owned by a different account. The caller must be signed in as another user." },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
